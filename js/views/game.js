@@ -37,14 +37,17 @@ function mountGame(){
 function afterMountGame(){
   const pad = $('#pad');
   const end = e => { const b = e.target.closest('[data-pad]'); if (b) keys.delete(b.dataset.pad); };
-  pad.addEventListener('pointerdown', e => { const b = e.target.closest('[data-pad]'); if (!b) return; e.preventDefault(); b.setPointerCapture?.(e.pointerId); P.target = null; keys.add(b.dataset.pad); });
+  pad.addEventListener('pointerdown', e => { const b = e.target.closest('[data-pad]'); if (!b) return; e.preventDefault(); b.setPointerCapture?.(e.pointerId); P.target = null; P.autoSpot = null; keys.add(b.dataset.pad); });
   pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end); pad.addEventListener('lostpointercapture', end);
   const cv = $('#world');
   cv.addEventListener('pointerdown', e => {
     if (!cam || !S.me || S.sheet || S.picker) return;
     const r = cv.getBoundingClientRect();
     const wx = ((e.clientX - r.left) - cam.cw / 2) / cam.z + cam.camX, wy = ((e.clientY - r.top) - cam.ch / 2) / cam.z + cam.camY;
-    P.target = {x:wx / T, y:wy / T}; cv.focus();
+    P.target = {x:wx / T, y:wy / T}; P.autoSpot = null; cv.focus();
+    // 우리 채집터 표시를 누르면: 가까우면 바로, 멀면 걸어가서 미니게임을 열어요
+    const k = NI[S.me].gather.findIndex(sp => Math.hypot(sp.x - wx / T, sp.y - wy / T) < .8);
+    if (k >= 0){ const sp = NI[S.me].gather[k]; if (dist(P, sp) < 1.3){ P.target = null; ACT.gather({spot:k}); } else { P.target = {x:sp.x, y:sp.y + .7}; P.autoSpot = k; } }
   });
   S.near = null; paintPrompt();
 }
@@ -101,8 +104,8 @@ function updateGame(){
   // 패널
   const sh = $('#sheet');
   if (S.sheet){
-    const key = S.sheet.type + ':' + (S.sheet.r || '');
-    if (S.sheet.type !== 'reflect' || sh.dataset.key !== key || sh.hidden){ sh.innerHTML = `<div class="panel" role="dialog" aria-modal="true">${sheetHtml()}</div>`; sh.dataset.key = key; }
+    const key = S.sheet.type + ':' + (S.sheet.r ?? S.sheet.spot ?? '');
+    if (!['reflect', 'mine'].includes(S.sheet.type) || sh.dataset.key !== key || sh.hidden){ sh.innerHTML = `<div class="panel ${S.sheet.type === 'mine' ? 'mg-panel' : ''}" role="dialog" aria-modal="true">${sheetHtml()}</div>`; sh.dataset.key = key; if (S.sheet.type === 'mine') mgMount(); }
     sh.hidden = false;
   } else { sh.hidden = true; sh.dataset.key = ''; }
   // 새 문제 · 새 배지 알림
@@ -111,7 +114,7 @@ function updateGame(){
     S.seenQuiz = qz.id;
     if (!quizAnsweredHere(qz.id)){
       showNotice('❓', '선생님 문제가 나왔어요!', '화면 위 ❓ 문제 버튼을 눌러 풀어 보세요. 맞히면 우리 나라 특산 자원을 더 받아요.');
-      if (!S.picker && S.sheet?.type !== 'reflect'){ S.sheet = {type:'quiz'}; sh.innerHTML = `<div class="panel" role="dialog" aria-modal="true">${sheetHtml()}</div>`; sh.dataset.key = 'quiz:'; sh.hidden = false; }
+      if (!S.picker && !['reflect', 'mine'].includes(S.sheet?.type)){ S.sheet = {type:'quiz'}; sh.innerHTML = `<div class="panel" role="dialog" aria-modal="true">${sheetHtml()}</div>`; sh.dataset.key = 'quiz:'; sh.hidden = false; }
     }
   }
   const gk = 'trade-badges:' + (S.game?.gid || '') + ':' + S.me;
@@ -151,6 +154,7 @@ function sheetHtml(){
   if (s.type === 'nation') return head(`${NI[S.me].flag} ${NI[S.me].name}`, '비밀 목표 · 배지 · 협정') + nationHtml();
   if (s.type === 'reflect') return head(`${s.r}라운드 돌아보기`, '모둠 친구들과 이야기하고 한 줄로 적어요') + reflectHtml(s.r);
   if (s.type === 'guide') return head(`${r}라운드 안내`, `${roundInfo(r).s} · 전체 ${nRounds()}라운드`) + guideHtml(r);
+  if (s.type === 'mine'){ const sp = NI[S.me].gather[s.spot]; return head(`${RES[sp.res][1]} ${esc(sp.name)}`, `${NI[S.me].name} 채집터 · 비눗방울 속 ${RES[sp.res][0]}만 눌러요`) + mgHtml(); }
   if (s.type === 'plan') return head(`${NI[S.me].name} 무역 계획서`, '무엇을 만들고, 모자란 자원을 어느 나라에서 구할지 정해요') + planHtml(r);
   return head('');
 }
@@ -178,7 +182,7 @@ function factoryHtml(r){
   const dots = Array.from({length:BONUS_KINDS}, (_, i) => i).map(i => `<i class="${i < sc.kinds ? 'on' : ''}"></i>`).join('');
   const gl = Math.max(0, GATHER.perRound - gathersIn(S.me, r).length);
   return `<div class="sect"><span class="label">우리 창고</span>${stockHtml(r)}
-    <p class="small muted">자원이 모자라면 우리 섬 채집터(${NI[S.me].gather.map(sp => RES[sp.res][1] + ' ' + esc(sp.name)).join(', ')})에 걸어가서 채집해요. 이번 라운드 남은 채집 <b>${gl}번</b></p></div>
+    <p class="small muted">자원이 모자라면 우리 섬 채집터(${NI[S.me].gather.map(sp => RES[sp.res][1] + ' ' + esc(sp.name)).join(', ')})에 가서 채집 게임을 해요. 이번 라운드 남은 채집 <b>${gl}번</b></p></div>
     <div class="sect"><span class="label">만들 수 있는 물건 · 빨간 자원이 모자라요</span><div class="items">${cards}</div></div>
     ${villageHtml(r, ok)}
     <div class="sect"><span class="label">우리 나라 개발 · 건물은 게임이 끝날 때까지 남아요</span><div class="items">${buildCards(r, ok)}</div></div>
@@ -330,7 +334,7 @@ function boardHtml(r){
     <div class="sect"><span class="label">게임 규칙</span>
     <ul class="qs">
       <li>라운드가 시작되면 우리 나라는 <b>자원</b>을 받아요. 나라마다 받는 자원이 달라요.</li>
-      <li>우리 섬의 <b>채집터</b>에 걸어가서 누르면 자원을 ${GATHER.n}개 얻어요. 한 채집터는 ${GATHER.coolSec}초 쉬어야 다시 쓸 수 있고, 우리 나라는 한 라운드에 ${GATHER.perRound}번까지 채집할 수 있어요.</li>
+      <li>우리 섬의 <b>채집터</b>에 가면 <b>채집 게임</b>이 열려요. 비눗방울 속 자원 중 그 채집터 자원만 누르면 캐져요(한 판에 ${GATHER.max}개까지). 다른 자원을 누르면 기회가 줄어요. 한 채집터는 ${GATHER.coolSec}초 쉬어야 다시 쓸 수 있고, 우리 나라는 한 라운드에 ${GATHER.perRound}판까지 할 수 있어요.</li>
       <li>우리 나라 <b>🏭 공장</b>에 가서 자원으로 물건을 만들면 점수를 얻어요.</li>
       <li>한 라운드에 <b>서로 다른 물건을 ${BONUS_KINDS}가지 이상</b> 만들면 보너스 <b>+${BONUS}점</b>!</li>
       <li>우리 섬에는 <b>주민</b>이 살아요. 머리 위에 <b>!</b>가 있는 주민에게 가서 <b>부탁</b>을 들어주면 행복도가 올라가요. 못 들어준 채 라운드가 끝나면 행복도가 내려가고, 너무 낮으면 주민이 떠나요.</li>

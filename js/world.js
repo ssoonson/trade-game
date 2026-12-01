@@ -131,6 +131,8 @@ function frame(ts){
     if (cv){
       cam = drawWorld(cv, 'follow', dt, P.t);
       const near = findNear(cam ? cam.others : []);
+      // 채집터를 눌러 걸어간 경우: 도착하면 미니게임을 열어요
+      if (P.autoSpot != null){ if (near && near.id === 'g-' + P.autoSpot){ P.autoSpot = null; near.go(); } else if (!P.target) P.autoSpot = null; }
       if ((near && near.id) !== (S.near && S.near.id) || (near && S.near && near.label !== S.near.label)){ S.near = near; paintPrompt(); }
       else S.near = near;
     }

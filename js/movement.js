@@ -51,7 +51,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'Escape'){ if (S.sheet) ACT.close(); else if (S.picker) ACT.closePicker(); return; }
   if (S.sheet || S.picker || !S.me || S.game?.paused) return;
   const k = KEYMAP[e.key];
-  if (k){ keys.add(k); P.target = null; e.preventDefault(); }
+  if (k){ keys.add(k); P.target = null; P.autoSpot = null; e.preventDefault(); }
   else if ((e.key === ' ' || e.key === 'Enter') && S.near){ e.preventDefault(); S.near.go(); }
 });
 window.addEventListener('keyup', e => { const k = KEYMAP[e.key]; if (k) keys.delete(k); });
@@ -82,7 +82,7 @@ function findNear(others){
   if (dist(P, me.fac) < 2) return {id:'fac', label:'우리 공장 들어가기', go:() => openSheet({type:'factory'})};
   for (const [k, sp] of me.gather.entries()) if (dist(P, sp) < 1.3){
     const st = playing() ? spotState(S.me, k) : null, nm = `${RES[sp.res][1]} ${sp.name}`;
-    const label = !st ? `${nm}: 라운드가 시작되면 채집할 수 있어요` : !st.left ? `${nm}: 이번 라운드 채집을 다 했어요` : st.wait ? `${nm}: ${st.wait}초 뒤에 다시 채집해요` : `${nm}에서 ${RES[sp.res][0]} 채집하기 (남은 ${st.left}번)`;
+    const label = !st ? `${nm}: 라운드가 시작되면 채집할 수 있어요` : !st.left ? `${nm}: 이번 라운드 채집을 다 했어요` : st.wait ? `${nm}: ${st.wait}초 뒤에 다시 채집해요` : `${nm}에서 채집 게임 하기 (남은 ${st.left}번)`;
     return {id:'g-' + k, label, go:() => ACT.gather({spot:k})};
   }
   if (dist(P, me.stall) < 1.9) return {id:'own', label:'우리 세관: 들어온 제안 보기', go:() => openSheet({type:'offers'})};

@@ -17,6 +17,7 @@ trade-game-web/
    ├─ state.js             게임 상태와 자원·점수 계산
    ├─ firebase-config.js   Firebase 연결 설정 (GitHub에서 직접 넣을 때)
    ├─ village.js           주민·행복도·금·부탁(퀘스트) 계산과 주민 그리기
+   ├─ minigame.js          채집터 비눗방울 미니게임
    ├─ features.js          창고·시장 가격판·무역 협정·관세·비밀 목표·배지·선생님 문제
    ├─ store.js             Firebase 연결, 학생용 링크, 선생님 비밀번호 확인, 연습 모드
    ├─ actions.js           버튼을 눌렀을 때 하는 일
@@ -34,7 +35,7 @@ trade-game-web/
 | 바꾸고 싶은 것 | 파일 | 고칠 곳 |
 |---|---|---|
 | 나라 이름, 설명, 받는 자원 개수 | `js/data/game-data.js` | `NATIONS`의 `name`, `desc`, `income` |
-| 채집터 이름·자원, 채집 개수·쉬는 시간·라운드당 횟수 | `js/data/game-data.js` | `NATIONS`의 `spots`, `GATHER` (지도 위 자리는 `js/map.js`의 `SPOT_POS`) |
+| 채집터 이름·자원, 채집 게임(시간·기회·최대 개수)·쉬는 시간·라운드당 판 수 | `js/data/game-data.js` | `NATIONS`의 `spots`, `GATHER` (지도 위 자리는 `js/map.js`의 `SPOT_POS`, 게임 풍경 색은 `js/minigame.js`의 `MG_THEME`) |
 | 나라별 탐험가 동물 | `js/data/game-data.js` | `NATIONS`의 `animal` (rabbit, penguin, mole, fox, bear, cat) |
 | 캐릭터 그림 바꾸기 | `assets/characters/` | `<동물>.png`(앞), `<동물>_side.png`(오른쪽을 보는 옆), `<동물>_back.png`(뒤). 같은 이름으로 덮어쓰면 돼요 |
 | 물건 종류, 필요한 자원, 점수 | `js/data/game-data.js` | `ITEMS` |
