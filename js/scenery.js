@@ -282,6 +282,7 @@ function buildBase(){
         if (Math.abs(x - (n.rx + 6)) < 1.5) continue;                                       // 흙길
         if (x < n.rx + 5.2 && y < n.ry + 2) continue;                                       // 나라 이름표
         if (n.plots.some(p => Math.abs(x - p.x) < 1.6 && Math.abs(y - p.y) < 1.4)) continue;
+        if (n.gather.some(p => Math.abs(x - p.x) < 1.3 && Math.abs(y - p.y) < 1.4)) continue;   // 채집터
         const big = (PROP_SCALE[spec.split(':')[0]] || 1) > 1.35;
         if (list.some(o => Math.hypot(o.x - x, o.y - y) < (big || o.big ? 1.5 : .9))) continue;
         if (big && y < n.ry + 2.2) continue;                                                // 위쪽 가장자리에서 잘리지 않게

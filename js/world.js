@@ -48,6 +48,28 @@ function drawBuildings(g, t){
     drawBuilding(g, p.x * T, p.y * T, BI[x.b], n.color, t, Math.min(1, grow));
   }
 }
+/* 채집터: 자원 그림 + 쉬는 시간 표시 (우리 나라 채집터는 쓸 수 있으면 반짝여요) */
+function drawSpots(g, t){
+  const live = playing();
+  for (const n of NATIONS) n.gather.forEach((sp, k) => {
+    const x = sp.x * T, y = sp.y * T, st = live ? spotState(n.id, k) : null, mine = n.id === S.me;
+    const ready = st && st.left > 0 && !st.wait;
+    g.save();
+    g.fillStyle = 'rgba(60,40,20,.18)'; g.beginPath(); g.ellipse(x, y + 12, 20, 6, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fffaee'; g.strokeStyle = n.color; g.lineWidth = 3;
+    g.beginPath(); g.arc(x, y, 17, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.globalAlpha = !st || ready ? 1 : .45;
+    emoji(g, RES[sp.res][1], x, y + 1 + (ready && mine ? Math.sin(t * 4 + k) * 2 : 0), 20);
+    g.globalAlpha = 1;
+    if (st && st.wait && st.left){   // 다시 쓸 때까지 차오르는 고리
+      g.strokeStyle = '#2f9e5b'; g.lineWidth = 4; g.lineCap = 'round';
+      g.beginPath(); g.arc(x, y, 21, -Math.PI / 2, -Math.PI / 2 + st.frac * Math.PI * 2); g.stroke();
+    }
+    if (ready && mine){ g.fillStyle = '#ffd447'; g.strokeStyle = '#4b3424'; g.lineWidth = 1.5; const a = t * 2 + k; g.beginPath(); g.arc(x + Math.cos(a) * 20, y + Math.sin(a) * 20, 3.5, 0, Math.PI * 2); g.fill(); g.stroke(); }
+    g.restore();
+    sign(g, sp.name, x, y + 27, n.color, 10);
+  });
+}
 function drawGates(g, t){
   NATIONS.forEach(n => {
     const open = gateOpen(n.id);
@@ -79,13 +101,14 @@ function drawWorld(cv, mode, dt, t){
   g.translate(cw / 2 - camX * z, ch / 2 - camY * z); g.scale(z, z);
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(base, 0, 0, W * T, H * T);
   drawBuildings(g, t);
+  drawSpots(g, t);
   drawResidents(g, t);
   drawGates(g, t);
   const others = otherPlayers(dt);
   const chars = others.map(o => ({...o, you:false}));
   if (S.me) chars.push({x:P.x, y:P.y, n:S.me, nm:S.nick, ro:S.role, d:P.dir, m:P.moving, you:true});
   if (mode === 'follow' && S.near){
-    const c = S.near.id === 'fac' ? NI[S.me].fac : S.near.id === 'own' ? NI[S.me].stall : S.near.id === 'board' ? BOARD : S.near.id.startsWith('stall-') ? NI[S.near.id.slice(6)].stall : null;
+    const c = S.near.id === 'fac' ? NI[S.me].fac : S.near.id === 'own' ? NI[S.me].stall : S.near.id === 'board' ? BOARD : S.near.id.startsWith('stall-') ? NI[S.near.id.slice(6)].stall : S.near.id.startsWith('g-') ? NI[S.me].gather[Number(S.near.id.slice(2))] : null;
     if (c){ g.strokeStyle = 'rgba(255,214,0,.9)'; g.lineWidth = 4; g.beginPath(); g.arc(c.x * T, c.y * T, 26 + Math.sin(t * 5) * 4, 0, Math.PI * 2); g.stroke(); }
   }
   if (mode === 'follow' && P.target){ g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.beginPath(); g.ellipse(P.target.x * T, P.target.y * T, 10, 5, 0, 0, Math.PI * 2); g.stroke(); }

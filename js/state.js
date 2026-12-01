@@ -8,12 +8,12 @@ const II = Object.fromEntries(ITEMS.map(x => [x.id, x]));
 const BI = Object.fromEntries(BUILDINGS.map(x => [x.id, x]));
 
 /* 앱 버전 — 고칠 때마다 올려요. 선생님 기기와 버전이 다르면 학생 화면에 '새로 고침' 안내가 떠요. */
-const APP_VERSION = '2026.11.26-2';
+const APP_VERSION = '2026.12.01-1';
 
 /* ================= 상태 ================= */
 const S = {
   mode:'connecting', loaded:false, slow:false, dbError:false,
-  game:null, trades:[], makes:[], builds:[], plans:{}, planDraft:null, qdone:[], hires:[], ftas:[], upgrades:[], answers:[], notes:{}, rev:0, summaryShown:'',
+  game:null, trades:[], makes:[], builds:[], plans:{}, planDraft:null, qdone:[], hires:[], ftas:[], upgrades:[], answers:[], gathers:[], notes:{}, rev:0, summaryShown:'',
   me:null, nick:'', role:'', view:'game', canTeach:false, canWrite:null, busy:false,
   draft:{to:'', give:{}, get:{}}, blockPick:'field', confirmReset:false,
   sheet:null, picker:false, players:{}, online:null, offset:0, join:null, fbError:false, setupMsg:'', setupBusy:false, pickSel:null, near:null, seenEvents:new Set(), opened:new Set(), banner:null,
@@ -83,6 +83,11 @@ function cleanUpgrade(id, d){ if (!d || !NI[d.nation]) return null; return {id, 
 function cleanAnswer(id, d){ if (!d || !NI[d.nation] || typeof d.qid !== 'string') return null; return {id, qid:d.qid, r:Number(d.r)||0, nation:d.nation, ok:!!d.ok, at:Number(d.at)||0}; }
 function cleanNote(key, d){ if (!d || typeof d.text !== 'string') return null; const [nation, r] = key.split('_'); if (!NI[nation]) return null; return {nation, r:Number(r)||0, text:d.text.slice(0, 120)}; }
 function cleanHire(id, d){ if (!d || !NI[d.nation]) return null; return {id, r:Number(d.r)||0, nation:d.nation, at:Number(d.at)||0}; }
+function cleanGather(id, d){
+  if (!d || !NI[d.nation]) return null; const spot = Math.floor(Number(d.spot)), sp = NI[d.nation].gather[spot];
+  if (!sp) return null;
+  return {id, r:Number(d.r)||0, nation:d.nation, spot, res:sp.res, at:Number(d.at)||0};
+}
 function cleanMake(id, d){
   if (!d || !NI[d.nation] || !II[d.item]) return null;
   return {id, r:Number(d.r)||0, nation:d.nation, item:d.item, at:Number(d.at)||0};
@@ -90,6 +95,26 @@ function cleanMake(id, d){
 
 /* ================= 계산 ================= */
 const round = () => S.game?.round || 0;
+const nowSrv = () => Date.now() + (S.offset || 0);
+/* 채집 기록 중 인정되는 것: 시간 순서대로, 채집터마다 쉬는 시간을 지키고, 라운드 최대 횟수까지
+   (여러 친구가 동시에 눌러도 모든 기기에서 똑같이 계산돼요) */
+function gathersIn(nid, r){
+  const list = S.gathers.filter(x => x.nation === nid && x.r === r).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
+  const last = {}, out = [], gap = GATHER.coolSec * 1000 * .8;
+  for (const x of list){
+    if (out.length >= GATHER.perRound) break;
+    if (last[x.spot] !== undefined && x.at - last[x.spot] < gap) continue;
+    last[x.spot] = x.at; out.push(x);
+  }
+  return out;
+}
+/* 채집터 하나의 지금 상태: 남은 횟수, 다시 쓸 수 있을 때까지 남은 초 */
+function spotState(nid, spot, r = round()){
+  const got = gathersIn(nid, r), left = Math.max(0, GATHER.perRound - got.length);
+  const lastAt = Math.max(0, ...got.filter(x => x.spot === spot).map(x => x.at));
+  const wait = lastAt ? Math.max(0, Math.ceil((lastAt + GATHER.coolSec * 1000 - nowSrv()) / 1000)) : 0;
+  return {left, wait, frac:lastAt ? Math.min(1, (nowSrv() - lastAt) / (GATHER.coolSec * 1000)) : 1};
+}
 /* 이번 게임의 라운드 수와 라운드 이름 */
 const nRounds = () => ROUND_CHOICES.includes(S.game?.rounds) ? S.game.rounds : ROUND_DEFAULT;
 const roundList = () => Array.from({length:nRounds()}, (_, i) => i + 1);
@@ -103,6 +128,7 @@ function inv(nid, r){
   for (const x of S.builds) if (x.nation === nid && x.r < r && BI[x.b].effect === 'income') b[NI[nid].spec] += BI[x.b].n;
   b[NI[nid].spec] += quizBonus(nid, r);
   for (const k of RK) b[k] = Math.min(cap, b[k]);
+  for (const x of gathersIn(nid, r)) b[x.res] += GATHER.n;
   for (const t of S.trades) if (t.r === r && t.status === 'accepted'){
     if (t.from === nid){ sub(b, noGold(t.give)); add(b, noGold(t.get)); }
     else if (t.to === nid){ add(b, noGold(t.give)); sub(b, noGold(t.get)); }

@@ -50,7 +50,7 @@ const fbApp = j => {
   return ex || firebase.initializeApp({databaseURL:j.u, apiKey:j.a, projectId:j.p}, name);
 };
 function localStore(){
-  const mem = {game:null, trades:new Map(), makes:new Map(), builds:new Map(), plans:{}, qdone:new Map(), hires:new Map(), ftas:new Map(), upgrades:new Map(), answers:new Map(), notes:{}};
+  const mem = {game:null, trades:new Map(), makes:new Map(), builds:new Map(), plans:{}, qdone:new Map(), hires:new Map(), ftas:new Map(), upgrades:new Map(), answers:new Map(), gathers:new Map(), notes:{}};
   const emit = () => {
     S.game = cleanGame(mem.game);
     const gid = mem.game?.gid;
@@ -62,13 +62,14 @@ function localStore(){
     S.ftas = [...mem.ftas].filter(([, d]) => d.gid === gid).map(([id, d]) => cleanFta(id, d)).filter(Boolean);
     S.upgrades = [...mem.upgrades].filter(([, d]) => d.gid === gid).map(([id, d]) => cleanUpgrade(id, d)).filter(Boolean);
     S.answers = [...mem.answers].filter(([, d]) => d.gid === gid).map(([id, d]) => cleanAnswer(id, d)).filter(Boolean);
+    S.gathers = [...mem.gathers].filter(([, d]) => d.gid === gid).map(([id, d]) => cleanGather(id, d)).filter(Boolean);
     S.notes = Object.fromEntries(Object.entries(mem.notes[gid] || {}).map(([k, d]) => [k, cleanNote(k, d)]).filter(([, v]) => v));
     S.plans = Object.fromEntries(Object.entries(mem.plans[gid] || {}).map(([k, d]) => [k, cleanPlan(k, d)]).filter(([, v]) => v));
     render();
   };
   return {
     setGame: async g => { mem.game = JSON.parse(JSON.stringify(g)); emit(); },
-    resetAll: async g => { mem.trades.clear(); mem.makes.clear(); mem.builds.clear(); mem.plans = {}; mem.qdone.clear(); mem.hires.clear(); mem.ftas.clear(); mem.upgrades.clear(); mem.answers.clear(); mem.notes = {}; mem.game = JSON.parse(JSON.stringify(g)); emit(); },
+    resetAll: async g => { mem.trades.clear(); mem.makes.clear(); mem.builds.clear(); mem.plans = {}; mem.qdone.clear(); mem.hires.clear(); mem.ftas.clear(); mem.upgrades.clear(); mem.answers.clear(); mem.gathers.clear(); mem.notes = {}; mem.game = JSON.parse(JSON.stringify(g)); emit(); },
     addTrade: async d => { mem.trades.set(newId(), {...d}); emit(); },
     updateTrade: async (id, p) => { const d = mem.trades.get(id); if (d) Object.assign(d, p); emit(); },
     acceptTrade: async id => { const d = mem.trades.get(id); if (!d || d.status !== 'pending') return false; d.status = 'accepted'; d.doneAt = Date.now(); emit(); return true; },
@@ -81,6 +82,7 @@ function localStore(){
     cancelFta: async id => { const d = mem.ftas.get(id); if (d && d.status === 'pending') d.status = 'cancelled'; emit(); },
     addUpgrade: async d => { mem.upgrades.set(newId(), {...d}); emit(); },
     addAnswer: async d => { mem.answers.set(newId(), {...d}); emit(); },
+    addGather: async d => { mem.gathers.set(newId(), {...d}); emit(); },
     setNote: async (key, d) => { const g = mem.game?.gid; (mem.notes[g] = mem.notes[g] || {})[key] = {...d}; emit(); },
     setPlan: async (nid, d) => { const g = mem.game?.gid; (mem.plans[g] = mem.plans[g] || {})[nid] = {...d}; emit(); },
     presence: () => {},
@@ -103,13 +105,13 @@ function firebaseStore(j){
     S.game = cleanGame(snap.val());
     const gid = (S.game?.gid && /^[a-z0-9]{4,20}$/.test(S.game.gid)) ? S.game.gid : null;
     if (gid !== curGid){
-      curGid = gid; refs.forEach(x => x.off()); refs = []; S.trades = []; S.makes = []; S.builds = []; S.plans = {}; S.qdone = []; S.hires = []; S.ftas = []; S.upgrades = []; S.answers = []; S.notes = {};
+      curGid = gid; refs.forEach(x => x.off()); refs = []; S.trades = []; S.makes = []; S.builds = []; S.plans = {}; S.qdone = []; S.hires = []; S.ftas = []; S.upgrades = []; S.answers = []; S.gathers = []; S.notes = {};
       if (gid){
         const list = (path, key, clean) => { const ref = root.child(path + '/' + gid); refs.push(ref); ref.on('value', snap => { const v = snap.val() || {}; S[key] = Object.entries(v).map(([id, d]) => clean(id, d)).filter(Boolean); render(); }); };
         const map = (path, key, clean) => { const ref = root.child(path + '/' + gid); refs.push(ref); ref.on('value', snap => { const v = snap.val() || {}; S[key] = Object.fromEntries(Object.entries(v).map(([k, d]) => [k, clean(k, d)]).filter(([, x]) => x)); render(); }); };
         list('trades', 'trades', cleanTrade); list('makes', 'makes', cleanMake); list('builds', 'builds', cleanBuild);
         list('quests', 'qdone', cleanQuestDone); list('hires', 'hires', cleanHire); list('ftas', 'ftas', cleanFta);
-        list('upgrades', 'upgrades', cleanUpgrade); list('answers', 'answers', cleanAnswer);
+        list('upgrades', 'upgrades', cleanUpgrade); list('answers', 'answers', cleanAnswer); list('gathers', 'gathers', cleanGather);
         map('plans', 'plans', cleanPlan); map('notes', 'notes', cleanNote);
       }
     }
@@ -118,7 +120,7 @@ function firebaseStore(j){
   const tradeRef = id => root.child('trades/' + S.game.gid + '/' + id);
   return {
     setGame: g => root.child('game').set(g),
-    resetAll: g => root.update({game:g, trades:null, makes:null, builds:null, plans:null, quests:null, hires:null, ftas:null, upgrades:null, answers:null, notes:null}),
+    resetAll: g => root.update({game:g, trades:null, makes:null, builds:null, plans:null, quests:null, hires:null, ftas:null, upgrades:null, answers:null, gathers:null, notes:null}),
     addTrade: d => root.child('trades/' + S.game.gid).push(d),
     updateTrade: (id, p) => tradeRef(id).transaction(cur => (cur && cur.status === 'pending') ? {...cur, ...p} : undefined),
     acceptTrade: id => new Promise((res, rej) => tradeRef(id).transaction(
@@ -133,6 +135,7 @@ function firebaseStore(j){
     cancelFta: id => root.child('ftas/' + S.game.gid + '/' + id).transaction(cur => (cur && cur.status === 'pending') ? {...cur, status:'cancelled'} : undefined),
     addUpgrade: d => root.child('upgrades/' + S.game.gid).push(d),
     addAnswer: d => root.child('answers/' + S.game.gid).push(d),
+    addGather: d => root.child('gathers/' + S.game.gid).push(d),
     setNote: (key, d) => root.child('notes/' + S.game.gid + '/' + key).set(d),
     setPlan: (nid, d) => root.child('plans/' + S.game.gid + '/' + nid).set(d),
     presence: pr => (pr ? meRef.set(pr) : meRef.remove()).catch(() => {}),
