@@ -351,3 +351,13 @@ pre{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
   body.print-guide #tguide{box-shadow:none;border:0;padding:0}
   body.print-guide #tguide button, body.print-guide #tguide summary .muted{display:none}
 }
+
+/* 채집 미니게임 */
+.mg-panel{width:min(820px,100%)}
+.mg{position:relative}
+.mg canvas{display:block;width:100%;height:clamp(300px,58vh,460px);border-radius:var(--r);border:3px solid var(--edge);touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+.mg-over{position:absolute;inset:0;display:grid;place-items:center;background:rgb(255 250 238 / .55);border-radius:var(--r)}
+.mg-card{background:var(--panel);border:4px solid var(--edge);border-radius:var(--r-lg);box-shadow:var(--lift);padding:18px 26px;text-align:center;display:grid;gap:8px;justify-items:center;max-width:88%;animation:pop .32s var(--ease-pop)}
+.mg-card h3{font-family:var(--display);font-size:1.5rem;margin:0}
+.mg-card p{margin:0}
+.mg-ic{font-size:3rem;line-height:1}

@@ -44,22 +44,24 @@ const ACT = {
   sheet: d => { if (['offers', 'board', 'plan', 'quiz', 'nation', 'guide'].includes(d.t)) openSheet({type:d.t}); },
   reload: () => location.reload(),
   printGuide: () => { const d = $('#tguide details'); if (d) d.open = true; document.body.classList.add('print-guide'); window.print(); setTimeout(() => document.body.classList.remove('print-guide'), 500); },
-  close: () => { S.sheet = null; render(); $('#world')?.focus(); },
+  close: () => { mgClose(); S.sheet = null; render(); $('#world')?.focus(); },
   make: d => {
     const it = II[d.id], r = round(); if (!it || !playing() || !S.me) return;
     if (!has(avail(S.me, r), it.cost)) return toast('자원이 부족해요.');
     guarded(async () => { await store.addMake({gid:S.game.gid, r, nation:S.me, item:it.id, at:Date.now()}); toast(`${it.i} ${it.name}을(를) 만들었어요! +${it.pt}점`); });
   },
-  /* 채집터에서 자원 얻기 */
+  /* 채집터: 미니게임 열기 (게임은 js/minigame.js) */
   gather: d => {
     const r = round(), spot = Number(d.spot), sp = S.me && NI[S.me].gather[spot]; if (!sp) return;
     if (!playing()) return toast('라운드가 시작되면 채집할 수 있어요.');
     const st = spotState(S.me, spot, r);
     if (!st.left) return toast(`이번 라운드에는 채집을 ${GATHER.perRound}번 다 했어요. 다른 나라와 거래해 보세요!`);
     if (st.wait) return toast(`${sp.name}은(는) ${st.wait}초 뒤에 다시 쓸 수 있어요.`);
-    if (!fitsStorage(S.me, r, {[sp.res]:GATHER.n})) return toast(`창고에 ${RES[sp.res][0]}이(가) 가득 찼어요. 먼저 쓰거나 창고를 늘려요.`);
-    guarded(async () => { await store.addGather({gid:S.game.gid, r, nation:S.me, spot, at:nowSrv()}); toast(`${sp.name}에서 ${RES[sp.res][1]} ${RES[sp.res][0]} +${GATHER.n}! (이번 라운드 남은 채집 ${st.left - 1}번)`); });
+    if (!fitsStorage(S.me, r, {[sp.res]:1})) return toast(`창고에 ${iga(RES[sp.res][0])} 가득 찼어요. 먼저 쓰거나 창고를 늘려요.`);
+    if (S.busy) return toast('앞에 누른 것을 저장하는 중이에요. 잠시 뒤 다시 눌러 주세요.');
+    openSheet({type:'mine', spot});
   },
+  mgStart: () => mgStart(),
   build: d => {
     const B = BI[d.id], r = round(); if (!B || !playing() || !S.me) return;
     if (builtOf(S.me, B.id)) return toast('이미 지은 건물이에요.');

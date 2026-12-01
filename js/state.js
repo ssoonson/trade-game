@@ -8,7 +8,7 @@ const II = Object.fromEntries(ITEMS.map(x => [x.id, x]));
 const BI = Object.fromEntries(BUILDINGS.map(x => [x.id, x]));
 
 /* 앱 버전 — 고칠 때마다 올려요. 선생님 기기와 버전이 다르면 학생 화면에 '새로 고침' 안내가 떠요. */
-const APP_VERSION = '2026.12.01-1';
+const APP_VERSION = '2026.12.01-2';
 
 /* ================= 상태 ================= */
 const S = {
@@ -86,7 +86,8 @@ function cleanHire(id, d){ if (!d || !NI[d.nation]) return null; return {id, r:N
 function cleanGather(id, d){
   if (!d || !NI[d.nation]) return null; const spot = Math.floor(Number(d.spot)), sp = NI[d.nation].gather[spot];
   if (!sp) return null;
-  return {id, r:Number(d.r)||0, nation:d.nation, spot, res:sp.res, at:Number(d.at)||0};
+  const n = d.n === undefined ? 1 : Math.max(0, Math.min(GATHER.max, Math.floor(Number(d.n)) || 0));   // n 이 없는 옛 기록은 1개
+  return {id, r:Number(d.r)||0, nation:d.nation, spot, res:sp.res, n, at:Number(d.at)||0};
 }
 function cleanMake(id, d){
   if (!d || !NI[d.nation] || !II[d.item]) return null;
@@ -128,7 +129,7 @@ function inv(nid, r){
   for (const x of S.builds) if (x.nation === nid && x.r < r && BI[x.b].effect === 'income') b[NI[nid].spec] += BI[x.b].n;
   b[NI[nid].spec] += quizBonus(nid, r);
   for (const k of RK) b[k] = Math.min(cap, b[k]);
-  for (const x of gathersIn(nid, r)) b[x.res] += GATHER.n;
+  for (const x of gathersIn(nid, r)) b[x.res] += x.n;
   for (const t of S.trades) if (t.r === r && t.status === 'accepted'){
     if (t.from === nid){ sub(b, noGold(t.give)); add(b, noGold(t.get)); }
     else if (t.to === nid){ add(b, noGold(t.give)); sub(b, noGold(t.get)); }
