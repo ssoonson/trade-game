@@ -52,8 +52,10 @@ const NATIONS = [
    lives    : 기회(틀려도 되는 횟수)
    coolSec  : 한 채집터를 다시 쓰려면 기다리는 시간(초, 게임을 시작한 때부터)
    perRound : 한 라운드에 우리 나라가 할 수 있는 판 수 (채집터 3곳을 합쳐서)
+   speed    : 방울이 날아가는 빠르기 (1초에 게임 화면 너비의 몇 배를 가는지. 0.15 쉬움 · 0.25 보통 · 0.35 아주 어려움)
+              정답 방울은 이보다 조금 더 빠르고, 시간이 지날수록 더 빨라져요
    얻은 자원도 창고 크기(STORAGE)를 넘을 수 없어요. 라운드가 끝나면 다른 자원처럼 사라져요. */
-const GATHER = {max:3, sec:20, lives:3, coolSec:30, perRound:6};
+const GATHER = {max:3, sec:20, lives:3, coolSec:30, perRound:6, speed:.25};
 
 /* 공장에서 만드는 물건: cost = 필요한 자원, pt = 점수 */
 const ITEMS = [
