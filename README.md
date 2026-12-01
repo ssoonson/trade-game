@@ -34,6 +34,7 @@ trade-game-web/
 | 바꾸고 싶은 것 | 파일 | 고칠 곳 |
 |---|---|---|
 | 나라 이름, 설명, 받는 자원 개수 | `js/data/game-data.js` | `NATIONS`의 `name`, `desc`, `income` |
+| 채집터 이름·자원, 채집 개수·쉬는 시간·라운드당 횟수 | `js/data/game-data.js` | `NATIONS`의 `spots`, `GATHER` (지도 위 자리는 `js/map.js`의 `SPOT_POS`) |
 | 나라별 탐험가 동물 | `js/data/game-data.js` | `NATIONS`의 `animal` (rabbit, penguin, mole, fox, bear, cat) |
 | 캐릭터 그림 바꾸기 | `assets/characters/` | `<동물>.png`(앞), `<동물>_side.png`(오른쪽을 보는 옆), `<동물>_back.png`(뒤). 같은 이름으로 덮어쓰면 돼요 |
 | 물건 종류, 필요한 자원, 점수 | `js/data/game-data.js` | `ITEMS` |

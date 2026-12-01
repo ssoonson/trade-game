@@ -197,6 +197,7 @@ function teamRoles(nid){
 function guideCheck(key, nid, r){
   const acc = S.trades.filter(t => t.r === r && t.status === 'accepted' && (t.from === nid || t.to === nid));
   switch (key){
+    case 'gather': return gathersIn(nid, r).length > 0;
     case 'make': return S.makes.some(m => m.nation === nid && m.r === r);
     case 'kinds3': return score(nid, r).kinds >= BONUS_KINDS;
     case 'quest': return questDoneIn(nid, r).length > 0;

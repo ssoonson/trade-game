@@ -80,6 +80,11 @@ function findNear(others){
   if (!S.me || S.sheet || S.picker) return null;
   const me = NI[S.me];
   if (dist(P, me.fac) < 2) return {id:'fac', label:'우리 공장 들어가기', go:() => openSheet({type:'factory'})};
+  for (const [k, sp] of me.gather.entries()) if (dist(P, sp) < 1.3){
+    const st = playing() ? spotState(S.me, k) : null, nm = `${RES[sp.res][1]} ${sp.name}`;
+    const label = !st ? `${nm}: 라운드가 시작되면 채집할 수 있어요` : !st.left ? `${nm}: 이번 라운드 채집을 다 했어요` : st.wait ? `${nm}: ${st.wait}초 뒤에 다시 채집해요` : `${nm}에서 ${RES[sp.res][0]} 채집하기 (남은 ${st.left}번)`;
+    return {id:'g-' + k, label, go:() => ACT.gather({spot:k})};
+  }
   if (dist(P, me.stall) < 1.9) return {id:'own', label:'우리 세관: 들어온 제안 보기', go:() => openSheet({type:'offers'})};
   { const i = nearResident(S.me, P.t); if (i >= 0) return {id:'res-' + i, label:`주민 ${RESIDENT_NAMES[i % RESIDENT_NAMES.length]}의 부탁 듣기`, go:() => openSheet({type:'resident', slot:i})}; }
   if (dist(P, BOARD) < 1.7) return {id:'board', label:'게시판 보기', go:() => openSheet({type:'board'})};

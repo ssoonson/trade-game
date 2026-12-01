@@ -176,7 +176,9 @@ function factoryHtml(r){
       <button class="btn sm" data-act="make" data-id="${it.id}" ${has(a, it.cost) && ok ? '' : 'disabled'}>만들기</button></div></div>`;
   }).join('');
   const dots = Array.from({length:BONUS_KINDS}, (_, i) => i).map(i => `<i class="${i < sc.kinds ? 'on' : ''}"></i>`).join('');
-  return `<div class="sect"><span class="label">우리 창고</span>${stockHtml(r)}</div>
+  const gl = Math.max(0, GATHER.perRound - gathersIn(S.me, r).length);
+  return `<div class="sect"><span class="label">우리 창고</span>${stockHtml(r)}
+    <p class="small muted">자원이 모자라면 우리 섬 채집터(${NI[S.me].gather.map(sp => RES[sp.res][1] + ' ' + esc(sp.name)).join(', ')})에 걸어가서 채집해요. 이번 라운드 남은 채집 <b>${gl}번</b></p></div>
     <div class="sect"><span class="label">만들 수 있는 물건 · 빨간 자원이 모자라요</span><div class="items">${cards}</div></div>
     ${villageHtml(r, ok)}
     <div class="sect"><span class="label">우리 나라 개발 · 건물은 게임이 끝날 때까지 남아요</span><div class="items">${buildCards(r, ok)}</div></div>
@@ -328,6 +330,7 @@ function boardHtml(r){
     <div class="sect"><span class="label">게임 규칙</span>
     <ul class="qs">
       <li>라운드가 시작되면 우리 나라는 <b>자원</b>을 받아요. 나라마다 받는 자원이 달라요.</li>
+      <li>우리 섬의 <b>채집터</b>에 걸어가서 누르면 자원을 ${GATHER.n}개 얻어요. 한 채집터는 ${GATHER.coolSec}초 쉬어야 다시 쓸 수 있고, 우리 나라는 한 라운드에 ${GATHER.perRound}번까지 채집할 수 있어요.</li>
       <li>우리 나라 <b>🏭 공장</b>에 가서 자원으로 물건을 만들면 점수를 얻어요.</li>
       <li>한 라운드에 <b>서로 다른 물건을 ${BONUS_KINDS}가지 이상</b> 만들면 보너스 <b>+${BONUS}점</b>!</li>
       <li>우리 섬에는 <b>주민</b>이 살아요. 머리 위에 <b>!</b>가 있는 주민에게 가서 <b>부탁</b>을 들어주면 행복도가 올라가요. 못 들어준 채 라운드가 끝나면 행복도가 내려가고, 너무 낮으면 주민이 떠나요.</li>
