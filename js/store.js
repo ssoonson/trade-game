@@ -145,7 +145,7 @@ function firebaseStore(j){
 }
 async function boot(){
   render();
-  const j = await loadConfig();
+  const j = new URLSearchParams(location.search).has('demo') ? null : await loadConfig();
   S.join = j;
   if (j && window.firebase){
     try { S.mode = 'shared'; store = firebaseStore(j); S.canTeach = isTeacher(j); }
