@@ -22,6 +22,7 @@ function render(){
   let note = '';
   if (S.fbError) note = '학급 게임 서버(Firebase)를 불러오지 못했어요. 인터넷 연결을 확인하고 페이지를 새로 고쳐 주세요.';
   else if (S.mode === 'connecting') note = '학급 게임에 연결하는 중이에요…';
+  else if (S.mode === 'local' && new URLSearchParams(location.search).has('demo')) note = '연습 중 · 이 기기에서만 진행해요. 선생님 탭에서 활동을 시작하세요.';
   else if (S.mode === 'local') note = '한 기기 연습 모드예요. 다른 기기와 공유되지 않아요.' + (location.protocol === 'file:' ? '' : ' 학급 게임 서버 설정이 아직 없어요. 선생님은 README의 Firebase 연결 안내를 봐 주세요.');
   else if (S.dbError) note = '학급 게임 데이터를 읽을 수 없어요. 선생님께 Firebase 규칙 설정을 확인해 달라고 해 주세요.';
   else if (S.slow) note = '학급 게임 정보를 아직 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';
