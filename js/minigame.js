@@ -77,7 +77,7 @@ function mgTap(e){
   const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
   for (let i = MG.bubbles.length - 1; i >= 0; i--){
     const b = MG.bubbles[i];
-    if (b.gone || Math.hypot(x - b.x, y - b.y) > b.r * 1.15 || mgAlpha(b) < .25) continue;
+    if (b.gone || Math.hypot(x - b.x, y - b.y) > b.r * 1.05 || mgAlpha(b) < .25) continue;
     b.gone = true; mgPop(b);
     if (b.good){
       MG.caught++; MG.fx.push({kind:'text', x:b.x, y:b.y, t:0, text:'+1', color:'#2f8a3a'});
@@ -93,7 +93,7 @@ function mgPop(b){ for (let k = 0; k < 9; k++){ const a = k / 9 * Math.PI * 2; M
 
 /* ---------- 방울 ---------- */
 function mgSpawn(w, h){
-  const top = 58, rad = Math.max(30, Math.min(44, w * .058));
+  const top = 58, rad = Math.max(27, Math.min(38, w * .048));
   const goodNow = MG.bubbles.filter(b => !b.gone && b.good).length;
   const good = goodNow === 0 ? Math.random() < .75 : Math.random() < .42;
   const others = RK.filter(k => k !== MG.res);
@@ -101,7 +101,7 @@ function mgSpawn(w, h){
     const x = rad + 8 + Math.random() * (w - 2 * rad - 16), y = top + rad + Math.random() * (h - top - 2 * rad - 12);
     if (MG.bubbles.some(b => !b.gone && Math.hypot(b.x - x, b.y - y) < b.r + rad + 6)) continue;
     MG.bubbles.push({x, y, r:rad, res:good ? MG.res : others[Math.floor(Math.random() * others.length)], good,
-      vx:(Math.random() - .5) * 36, vy:-10 - Math.random() * 22, t:0, life:2.3 + Math.random() * 1.2, ph:Math.random() * 6, gone:false});
+      ang:Math.random() * Math.PI * 2, turn:.3 + Math.random() * .5, t:0, life:2 + Math.random() * 1.1, ph:Math.random() * 6, gone:false});
     return;
   }
 }
@@ -125,8 +125,13 @@ function mgLoop(ts){
     MG.spawn -= dt;
     if (MG.spawn <= 0 && MG.bubbles.filter(b => !b.gone).length < 7){ mgSpawn(w, h); MG.spawn = .45 + Math.random() * .3; }
     for (const b of MG.bubbles){
-      b.t += dt; b.x += (b.vx + Math.sin(b.t * 2.2 + b.ph) * 18) * dt; b.y += b.vy * dt;
-      b.x = Math.max(b.r, Math.min(w - b.r, b.x)); if (b.y < 58 + b.r) b.vy = Math.abs(b.vy) * .5;
+      // 방울이 이리저리 날아다녀요: 갑자기 방향을 틀고, 벽에 부딪히면 튕겨요. 시간이 갈수록 빨라져요
+      b.t += dt; b.turn -= dt;
+      if (b.turn <= 0){ b.ang += (Math.random() < .5 ? -1 : 1) * (.8 + Math.random() * 1.6); b.turn = .35 + Math.random() * .6; }
+      const sp = w * GATHER.speed * (1 + .6 * MG.time / GATHER.sec) * (b.good ? 1.2 : 1) * (.8 + .4 * Math.sin(b.t * 5 + b.ph) ** 2);
+      b.x += Math.cos(b.ang) * sp * dt; b.y += Math.sin(b.ang) * sp * dt;
+      if (b.x < b.r || b.x > w - b.r){ b.ang = Math.PI - b.ang; b.x = Math.max(b.r, Math.min(w - b.r, b.x)); }
+      if (b.y < 58 + b.r || b.y > h - b.r){ b.ang = -b.ang; b.y = Math.max(58 + b.r, Math.min(h - b.r, b.y)); }
       if (b.t >= b.life) b.gone = true;
     }
     MG.bubbles = MG.bubbles.filter(b => !b.gone);
